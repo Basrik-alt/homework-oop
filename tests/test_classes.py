@@ -31,9 +31,10 @@ def test_category_init() -> None:
 
     assert category.name == "Электроника"
     assert category.description == "Товары для компьютеров"
-    assert len(category.products) == 2
-    assert category.products[0] == product1
-    assert category.products[1] == product2
+    # Используем name mangling для доступа к приватному атрибуту
+    assert len(category._Category__products) == 2
+    assert category._Category__products[0] == product1
+    assert category._Category__products[1] == product2
 
 
 def test_product_count_increment() -> None:
@@ -68,7 +69,7 @@ def test_category_count_increment() -> None:
 
 
 def test_category_products_type() -> None:
-    """Тест, что в products хранятся объекты Product."""
+    """Тест, что в __products хранятся объекты Product."""
     product1 = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
     product2 = Product("Мышь", "Беспроводная мышь", 2500.00, 25)
 
@@ -76,5 +77,109 @@ def test_category_products_type() -> None:
         "Электроника", "Товары для компьютеров", [product1, product2]
     )
 
-    for product in category.products:
+    for product in category._Category__products:
         assert isinstance(product, Product)
+
+
+def test_product_str_method() -> None:
+    """Тест метода __str__ класса Product."""
+    product = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+    expected = "Ноутбук, 150000.5 руб. Остаток: 10 шт."
+    assert str(product) == expected
+
+
+def test_category_str_method() -> None:
+    """Тест метода __str__ класса Category."""
+    product1 = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+    product2 = Product("Мышь", "Беспроводная мышь", 2500.00, 25)
+
+    category = Category(
+        "Электроника", "Товары для компьютеров", [product1, product2]
+    )
+    expected = "Электроника (2 товаров)"
+    assert str(category) == expected
+
+
+def test_add_product() -> None:
+    """Тест метода add_product."""
+    category = Category("Электроника", "Товары для компьютеров")
+    product = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+
+    # Проверяем, что список пуст
+    assert len(category._Category__products) == 0
+
+    category.add_product(product)
+
+    assert len(category._Category__products) == 1
+    assert category._Category__products[0] == product
+
+
+def test_products_getter() -> None:
+    """Тест геттера products."""
+    product1 = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+    product2 = Product("Мышь", "Беспроводная мышь", 2500.00, 25)
+
+    category = Category(
+        "Электроника", "Товары для компьютеров", [product1, product2]
+    )
+    expected = (
+        "Ноутбук, 150000.5 руб. Остаток: 10 шт.\n"
+        "Мышь, 2500.0 руб. Остаток: 25 шт."
+    )
+    assert category.products == expected
+
+
+def test_products_getter_empty() -> None:
+    """Тест геттера products для пустой категории."""
+    category = Category("Пустая", "Пустая категория")
+    assert category.products == ""
+
+
+def test_new_product_classmethod() -> None:
+    """Тест класс-метода new_product."""
+    product_data = {
+        "name": "Смартфон",
+        "description": "Современный смартфон",
+        "price": 120000.00,
+        "quantity": 5,
+    }
+
+    product = Product.new_product(product_data)
+
+    assert product.name == "Смартфон"
+    assert product.description == "Современный смартфон"
+    assert product.price == 120000.00
+    assert product.quantity == 5
+
+
+def test_price_getter() -> None:
+    """Тест геттера price."""
+    product = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+    assert product.price == 150000.50
+
+
+def test_price_setter_positive() -> None:
+    """Тест сеттера price с положительным значением."""
+    product = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+    product.price = 200000.00
+    assert product.price == 200000.00
+
+
+def test_price_setter_negative(capsys) -> None:
+    """Тест сеттера price с отрицательным значением."""
+    product = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+    product.price = -5000.00
+
+    captured = capsys.readouterr()
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+    assert product.price == 150000.50
+
+
+def test_price_setter_zero(capsys) -> None:
+    """Тест сеттера price с нулевым значением."""
+    product = Product("Ноутбук", "Мощный игровой ноутбук", 150000.50, 10)
+    product.price = 0
+
+    captured = capsys.readouterr()
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+    assert product.price == 150000.50
