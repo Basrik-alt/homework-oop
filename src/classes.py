@@ -1,5 +1,5 @@
 """
-Модуль с классами Product и Category.
+Модуль с классами Product, Smartphone, LawnGrass и Category.
 """
 
 from typing import List, Optional
@@ -7,7 +7,7 @@ from typing import List, Optional
 
 class Product:
     """
-    Класс для представления продукта.
+    Базовый класс для представления продукта.
 
     Атрибуты:
         name (str): Название продукта.
@@ -78,16 +78,84 @@ class Product:
 
     def __add__(self, other: "Product") -> float:
         """
-        Магический метод сложения. Возвращает сумму произведений
-        цены на количество у двух объектов.
+        Магический метод сложения. Складывает только товары одного класса.
 
         Аргументы:
             other (Product): Второй продукт.
 
         Возвращает:
             float: Сумма произведений цены на количество.
+
+        Исключения:
+            TypeError: Если классы товаров не совпадают.
         """
+        if type(self) is not type(other):
+            raise TypeError(
+                f"Нельзя складывать товары разных классов: "
+                f"{type(self).__name__} и {type(other).__name__}"
+            )
         return self.__price * self.quantity + other.price * other.quantity
+
+
+class Smartphone(Product):
+    """
+    Класс для представления смартфона.
+
+    Дополнительные атрибуты:
+        efficiency (float): Производительность.
+        model (str): Модель.
+        memory (int): Объём встроенной памяти.
+        color (str): Цвет.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        efficiency: float,
+        model: str,
+        memory: int,
+        color: str,
+    ) -> None:
+        """
+        Инициализирует объект Smartphone.
+        """
+        super().__init__(name, description, price, quantity)
+        self.efficiency = efficiency
+        self.model = model
+        self.memory = memory
+        self.color = color
+
+
+class LawnGrass(Product):
+    """
+    Класс для представления газонной травы.
+
+    Дополнительные атрибуты:
+        country (str): Страна-производитель.
+        germination_period (str): Срок прорастания.
+        color (str): Цвет.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        country: str,
+        germination_period: str,
+        color: str,
+    ) -> None:
+        """
+        Инициализирует объект LawnGrass.
+        """
+        super().__init__(name, description, price, quantity)
+        self.country = country
+        self.germination_period = germination_period
+        self.color = color
 
 
 class Category:
@@ -97,40 +165,40 @@ class Category:
     Атрибуты класса:
         category_count (int): Общее количество категорий.
         product_count (int): Общее количество уникальных продуктов.
-
-    Атрибуты экземпляра:
-        name (str): Название категории.
-        description (str): Описание категории.
-        __products (List[Product]): Список товаров в категории (приватный).
     """
 
     category_count: int = 0
     product_count: int = 0
 
-    def __init__(self, name: str, description: str,
-                 products: Optional[List[Product]] = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        products: Optional[List[Product]] = None,
+    ) -> None:
         """
         Инициализирует объект Category.
-
-        Аргументы:
-            name (str): Название категории.
-            description (str): Описание категории.
-            products (Optional[List[Product]]): Список товаров в категории.
         """
         self.name = name
         self.description = description
-        self.__products = products if products is not None else []
+        self.__products = []
+
+        if products:
+            for product in products:
+                self.add_product(product)
 
         Category.category_count += 1
-        Category.product_count += len(self.__products)
 
     def add_product(self, product: Product) -> None:
         """
-        Добавляет продукт в категорию.
-
-        Аргументы:
-            product (Product): Объект Product для добавления.
+        Добавляет продукт в категорию. Принимает только объекты Product
+        и его наследников.
         """
+        if not isinstance(product, Product):
+            raise TypeError(
+                f"Можно добавлять только объекты класса Product "
+                f"или его наследников, а не {type(product).__name__}"
+            )
         self.__products.append(product)
         Category.product_count += 1
 
@@ -138,9 +206,6 @@ class Category:
     def products(self) -> str:
         """
         Геттер для списка товаров. Возвращает строку с товарами.
-
-        Возвращает:
-            str: Строка с товарами.
         """
         return "\n".join(str(product) for product in self.__products)
 
